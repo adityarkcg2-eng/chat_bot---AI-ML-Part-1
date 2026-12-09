@@ -10,7 +10,12 @@ llm = OpenAI(
     base_url = 'https://api.groq.com/openai/v1'
 )
 
-messages = []
+messages = [
+    {'role':'system', 'content':'''you are a helpful assistant. 
+                                   Your name is Ekalavya. 
+                                   Introduce yourself in the first message.
+                                   give short and helpful answers.'''}
+]
 
 def bot(message):
     messages.append({'role' : 'user', 'content':message})
