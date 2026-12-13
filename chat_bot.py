@@ -28,12 +28,27 @@ class ChatBot:
         self.input_tokens = 0
         self.output_tokens = 0
 
+
+    def trim_messages(self, max_number=4):
+        if len(self.messages) < max_number:
+            return
+
+        
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        trimmed_messages = other_messages[-max_number:]
+
+        self.messages = [*system_messages, *trimmed_messages]
+
+
     def bot(self,message):
         self.messages.append({'role' : 'user', 'content':message})
         response = self.llm.chat.completions.create(
             model='openai/gpt-oss-20b',
             messages = self.messages,
-            stream = True
+            stream = True,
+            stream_options={"include_usage": True}
         )
 
 
@@ -56,6 +71,8 @@ class ChatBot:
 
         self.messages.append({'role' : 'assistant', 'content': response_text})
 
+        self.trim_messages()
+
         return response_text
 
 
@@ -77,7 +94,7 @@ class ChatBot:
                 print("Your prompt exceeded the limit. Please try a shorter prompt")
                 break
 
-            if self.total_tokens > 500:
+            if self.total_tokens > 10000:
                 print("Unfortunately, you exceeded the total token limit for today.")
                 break
                 
