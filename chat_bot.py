@@ -28,6 +28,8 @@ class ChatBot:
         self.input_tokens = 0
         self.output_tokens = 0
 
+        self.iteration = 0
+
 
     def trim_messages(self, max_number=4):
         if len(self.messages) < max_number:
@@ -40,6 +42,40 @@ class ChatBot:
         trimmed_messages = other_messages[-max_number:]
 
         self.messages = [*system_messages, *trimmed_messages]
+
+    def summarize_messages(self):
+        if self.iteration % 5 != 0:
+            return
+
+        system_messages = [m for m in self.messages if m['role'] == 'system']
+        other_messages = [m for m in self.messages if m['role'] != 'system']
+
+        early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+
+        response = self.llm.chat.completions.create(
+            model='openai/gpt-oss-20b',
+            messages = [
+                {
+                    'role' : 'system',
+                    'content' : 'summarize these messages consisely, keeping key facts and decisions intact.'
+                }, *early_messages
+            ],
+            
+        )
+
+        summarized_message = {
+            'role' : 'system',
+            'content': f'''
+            This is the summary of the five early messages:
+            {response.choices[0].message.content}'''
+        }
+
+
+        self.messages = [*system_messages, summarized_message, *last_messages]
+
+        print('summarization was successful.')
+
+
 
 
     def bot(self,message):
@@ -71,8 +107,7 @@ class ChatBot:
 
         self.messages.append({'role' : 'assistant', 'content': response_text})
 
-        self.trim_messages()
-
+        self.summarize_messages()
         return response_text
 
 
@@ -81,6 +116,8 @@ class ChatBot:
         encoding = AutoTokenizer.from_pretrained("NousResearch/Meta-Llama-3.1-8B")
 
         while True:
+            self.iteration += 1
+
             user_input = input("Ask something: (type 'q' to terminate): ").strip().lower()
 
             if user_input == "q":
