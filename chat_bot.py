@@ -1,7 +1,9 @@
 import dotenv
 import os
+import time
 from openai import OpenAI
 import tiktoken
+from transformers import AutoTokenizer
 
 dotenv.load_dotenv()
 
@@ -30,23 +32,36 @@ class ChatBot:
         self.messages.append({'role' : 'user', 'content':message})
         response = self.llm.chat.completions.create(
             model='openai/gpt-oss-20b',
-            messages = self.messages
+            messages = self.messages,
+            stream = True
         )
 
-        response_text =  response.choices[0].message.content
+
+        response_text = ""
+        for chunk in response:
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta, end = "", flush = True)
+                    response_text += delta
+                    time.sleep(0.05)
+
+            if chunk.usage:
+                self.total_tokens += chunk.usage.total_tokens
+                self.input_tokens += chunk.usage.prompt_tokens
+                self.output_tokens += chunk.usage.completion_tokens
+
+        print()
+
 
         self.messages.append({'role' : 'assistant', 'content': response_text})
-
-        self.total_tokens += response.usage.total_tokens
-        self.input_tokens += response.usage.prompt_tokens
-        self.output_tokens += response.usage.completion_tokens
 
         return response_text
 
 
 
     def chat(self):
-        encoding = tiktoken.get_encoding('cl100k_base')
+        encoding = AutoTokenizer.from_pretrained("NousResearch/Meta-Llama-3.1-8B")
 
         while True:
             user_input = input("Ask something: (type 'q' to terminate): ").strip().lower()
@@ -56,13 +71,17 @@ class ChatBot:
                 break
 
             token_count = len(encoding.encode(user_input))
+            print(token_count)
 
             if token_count>20:
                 print("Your prompt exceeded the limit. Please try a shorter prompt")
                 break
+
+            if self.total_tokens > 500:
+                print("Unfortunately, you exceeded the total token limit for today.")
+                break
                 
-            bot_answer = self.bot(user_input)
-            print(bot_answer)
+            self.bot(user_input)
 
 
     def report(self):
