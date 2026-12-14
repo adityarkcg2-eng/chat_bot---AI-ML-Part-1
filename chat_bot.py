@@ -118,7 +118,7 @@ class ChatBot:
         while True:
             self.iteration += 1
 
-            user_input = input("Ask something: (type 'q' to terminate): ").strip().lower()
+            user_input = input("Ask something: (type 'q' to terminate): ").strip()
 
             if user_input == "q":
                 print("See you later!")
@@ -129,7 +129,7 @@ class ChatBot:
 
             if token_count>20:
                 print("Your prompt exceeded the limit. Please try a shorter prompt")
-                break
+                continue
 
             if self.total_tokens > 10000:
                 print("Unfortunately, you exceeded the total token limit for today.")
